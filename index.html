@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Flow Timeline</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+            --border-color: #e2e8f0;
+            --primary: #4a5568;
+
+            /* Category Colors */
+            --cat-brand: #3182ce;
+            --cat-irc: #dd6b20;
+            --cat-dj: #805ad5;
+            --cat-event: #319795;
+            --cat-run: #e53e3e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        header h1 {
+            font-size: 2.25rem;
+            color: #1a202c;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+        }
+
+        /* Section Headings */
+        .section-divider {
+            display: flex;
+            align-items: center;
+            margin: 3rem 0 1.5rem 0;
+            position: relative;
+        }
+
+        .section-divider h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            background: var(--bg-color);
+            padding-right: 1rem;
+            z-index: 1;
+        }
+
+        .section-divider::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 0;
+        }
+
+        /* Timeline Layout */
+        .timeline {
+            position: relative;
+            padding-left: 1.5rem;
+            border-left: 2px solid var(--border-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+
+
+        /* Timeline Dots */
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: calc(-1.5rem - 6px);
+            top: 24px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2px solid var(--bg-color);
+        }
+
+        /* Dynamic dot colors based on data attribute */
+        .timeline-item[data-category="brand"]::before {
+            background: var(--cat-brand);
+        }
+
+        .timeline-item[data-category="irc"]::before {
+            background: var(--cat-irc);
+        }
+
+        .timeline-item[data-category="dj"]::before {
+            background: var(--cat-dj);
+        }
+
+        .timeline-item[data-category="event"]::before {
+            background: var(--cat-event);
+        }
+
+        .timeline-item[data-category="run"]::before {
+            background: var(--cat-run);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .time-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .time {
+            font-weight: 700;
+            color: #1a202c;
+            font-size: 1.05rem;
+            white-space: nowrap;
+        }
+
+        .title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1a202c;
+        }
+
+        .meta-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        /* Badges */
+        .badge {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-brand {
+            background: #ebf8ff;
+            color: var(--cat-brand);
+        }
+
+        .badge-irc {
+            background: #fffaf0;
+            color: var(--cat-irc);
+        }
+
+        .badge-dj {
+            background: #faf5ff;
+            color: var(--cat-dj);
+        }
+
+        .badge-event {
+            background: #e6fffa;
+            color: var(--cat-event);
+        }
+
+        .badge-run {
+            background: #fff5f5;
+            color: var(--cat-run);
+        }
+
+        .location {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .notes {
+            font-size: 0.9rem;
+            color: #4a5568;
+            background: #f8fafc;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border-left: 3px solid #cbd5e1;
+        }
+
+        @media (max-width: 600px) {
+            .item-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Event Flow Timeline</h1>
+            <p>Comprehensive schedule, logistics, and responsibilities tracker</p>
+        </header>
+
+        <div class="section-divider">
+            <h2>Pre-Event Logistics</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item" data-category="brand">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">Fri or Sat AM</span>
+                        <span class="title">WellBeing sends branded elements</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-brand">brand</span>
+                    <span class="location">📍 IRC house, Indiranagar, Bangalore</span>
+                </div>
+                <p class="notes">Delivered to IRC house, Indiranagar, Bangalore. Ensure all items are accounted for upon
+                    delivery.</p>
+            </div>
+
+            <div class="timeline-item" data-category="irc">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">Sat</span>
+                        <span class="title">IRC team receives & checks elements</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-irc">irc</span>
+                    <span class="location">📍 IRC house, Indiranagar</span>
+                </div>
+                <p class="notes">Confirm inventory (banners, tables, flags, products) and pack securely into transport
+                    bags.</p>
+            </div>
+        </div>
+
+        <div class="section-divider">
+            <h2>Setup</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item" data-category="irc">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">5:45 AM</span>
+                        <span class="title">IRC team arrives at Starbucks</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-irc">irc</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">Unload gears from vehicle, touch base with Starbucks store manager, set up general
+                    desk.</p>
+            </div>
+
+            <div class="timeline-item" data-category="brand">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">6:00 AM</span>
+                        <span class="title">WellBeing zone set up</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-brand">brand</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">Install pull-up banners, setup signage, arrange RTD electrolyte bottles and cups at the
+                    hydration station.</p>
+            </div>
+
+            <div class="timeline-item" data-category="dj">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">6:30 AM</span>
+                        <span class="title">DJ station live — pre-run hype playlist</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-dj">dj</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">DJ console check, connect audio to Starbucks speakers or local setup. Verify hype
+                    tracks list.</p>
+            </div>
+        </div>
+
+        <div class="section-divider">
+            <h2>Pre-Run</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item" data-category="event">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">6:45 AM</span>
+                        <span class="title">Community arrives at start point</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-event">event</span>
+                    <span class="location">📍 Start Point, TBD</span>
+                </div>
+                <p class="notes">No bibs required. Casual check-in, greet runners. Target audience size is ~100 people.
+                </p>
+            </div>
+
+            <div class="timeline-item" data-category="event">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">6:45 AM</span>
+                        <span class="title">Group warm-up</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-event">event</span>
+                    <span class="location">📍 Start Point, TBD</span>
+                </div>
+                <p class="notes">Dynamic stretches, brief runners on the 5K route instructions, guidelines, and safety
+                    hazards. (15 min)</p>
+            </div>
+        </div>
+
+        <div class="section-divider">
+            <h2>The Run</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item" data-category="run">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">7:00 AM</span>
+                        <span class="title">Flag-off — 5K begins</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-run">run</span>
+                    <span class="location">📍 Start Point</span>
+                </div>
+                <p class="notes">No official timers or medals. Casual group run through the route. Lead cyclist guides
+                    the group.</p>
+            </div>
+
+            <div class="timeline-item" data-category="run">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">~7:50 AM</span>
+                        <span class="title">First runners finish at Starbucks</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-run">run</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">DJ switches sound from hype tracks to chill social playlist. WellBeing station starts
+                    distributing drinks.</p>
+            </div>
+        </div>
+
+        <div class="section-divider">
+            <h2>Social & Café</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item" data-category="brand">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">8:00 AM</span>
+                        <span class="title">WellBeing hydration station — samples & tasting</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-brand">brand</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">Distribute cold RTD electrolyte samples, display product details, interact with
+                    community members.</p>
+            </div>
+
+            <div class="timeline-item" data-category="dj">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">8:00–10:00</span>
+                        <span class="title">All runners in — food, DJ, socialise</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-dj">dj</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">Order food and breakfast, sample drinks, take photos at the backdrop. DJ plays ambient
+                    social set.</p>
+            </div>
+
+            <div class="timeline-item" data-category="irc">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">10:00 AM</span>
+                        <span class="title">Wind down — DJ off, pack branded elements</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-irc">irc</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">Thank the community and Starbucks crew. Disassemble banners, flags, and pack unsold
+                    samples.</p>
+            </div>
+
+            <div class="timeline-item" data-category="event">
+                <div class="item-header">
+                    <div class="time-title">
+                        <span class="time">10:30 AM</span>
+                        <span class="title">Everyone exits Starbucks — event close</span>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="badge badge-event">event</span>
+                    <span class="location">📍 Starbucks, Lavelle Rd</span>
+                </div>
+                <p class="notes">Handover space back to Starbucks. Event officially closed.</p>
+            </div>
+        </div>
+    </div>
+
+
+</body>
+
+</html>
